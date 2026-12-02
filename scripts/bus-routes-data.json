@@ -1,0 +1,10 @@
+
+[
+  {
+    "route_no": "1",
+    "origin": "Jayanagara 9th Block",
+    "destination": "Yeshwanthpur",
+    "stops": ["Jayanagara 9th Block", "Jayanagara 4th Block", "Majestic", "Malleswaram", "Yeshwanthpur"],
+    "departure_from_origin": "07:35, 08:15, 08:55, 10:40"
+  }
+]

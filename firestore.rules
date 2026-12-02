@@ -1,0 +1,123 @@
+/**
+ * @fileoverview Firestore Security Rules for NavioBus Tracker.
+ *
+ * Core Philosophy:
+ * This ruleset implements a hybrid security model. It enforces strict
+ * user-ownership for user and driver profile data, while allowing public read access
+ * to bus, route, and bus stop information. Bus location data is publicly accessible.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores individual user profiles, accessible only by the
+ *   authenticated user with a matching UID.
+ * - /drivers/{driverId}: Stores profile and trip data for a driver, accessible
+ *   only by the authenticated driver with a matching UID.
+ * - /buses/{busId}: Stores bus data. Read and write access is unrestricted in this prototype.
+ * - /routes/{routeId}: Stores route data. Read and write access is unrestricted in this prototype.
+ * - /bus_stops/{busStopId}: Stores bus stop data. Read and write access is unrestricted in this prototype.
+ * - /bus_locations/{busLocationId}: Stores real-time bus location data. Read and write access is unrestricted in this prototype.
+ *
+ * Key Security Decisions:
+ * - User listing is disabled to protect user privacy.
+ * - Public read access to bus, route, bus stop and bus location data is allowed.
+ * - Unrestricted read and write to the bus, route, bus stop and bus location data is allowed to enable rapid prototyping. This should be changed in later versions.
+ *
+ * Denormalization for Authorization:
+ *  Not applicable in this version as only user ownership is being enforced.
+ *
+ * Structural Segregation:
+ *  The separation of user data under `/users/{userId}` and public data at the
+ *  top level ensures that user-specific private data is never exposed
+ *  through public listing operations.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * @description Controls access to user profile documents.
+     * @path /users/{userId}
+     * @allow (create) Authenticated user creates their own profile.
+     * @allow (get, update, delete) Authenticated user accesses their own profile.
+     * @deny (list) Attempts to list all users.
+     * @principle Enforces document ownership for user profiles.
+     */
+    match /users/{userId} {
+      allow get, update, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.uid == userId;
+      allow list: if false;
+    }
+
+    /**
+     * @description Controls access to driver profile documents.
+     * @path /drivers/{driverId}
+     * @allow (create) Authenticated driver creates their own profile.
+     * @allow (get, update, delete) Authenticated driver accesses their own profile.
+     * @deny (list) Attempts to list all drivers.
+     * @principle Enforces document ownership for driver profiles.
+     */
+    match /drivers/{driverId} {
+      allow get, update, delete: if isOwner(driverId);
+      allow create: if isOwner(driverId) && request.resource.data.uid == driverId;
+      allow list: if false;
+    }
+
+    /**
+     * @description Controls access to bus documents.
+     * @path /buses/{busId}
+     * @allow (get, list, create, update, delete) Any user can read, create, update, and delete bus data.
+     * @principle Allows public read and write access to bus data for prototyping.
+     */
+    match /buses/{busId} {
+      allow read, write: if true;
+    }
+
+    /**
+     * @description Controls access to route documents.
+     * @path /routes/{routeId}
+     * @allow (get, list, create, update, delete) Any user can read, create, update, and delete route data.
+     * @principle Allows public read and write access to route data for prototyping.
+     */
+    match /routes/{routeId} {
+      allow read, write: if true;
+    }
+
+    /**
+     * @description Controls access to bus stop documents.
+     * @path /bus_stops/{busStopId}
+     * @allow (get, list, create, update, delete) Any user can read, create, update, and delete bus stop data.
+     * @principle Allows public read and write access to bus stop data for prototyping.
+     */
+    match /bus_stops/{busStopId} {
+      allow read, write: if true;
+    }
+
+    /**
+     * @description Controls access to bus stop name documents for autocomplete.
+     * @path /bus_stop_names/{busStopNameId}
+     * @allow (get, list) Any user can read bus stop names.
+     * @principle Allows public read access for autocomplete functionality.
+     */
+    match /bus_stop_names/{busStopNameId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    /**
+     * @description Controls access to live bus location documents.
+     * @path /live_buses/{busNo}
+     * @allow (get, list, create, update, delete) Any user can read, create, update, and delete bus location data.
+     * @principle Allows public read and write access to bus location data for prototyping.
+     */
+    match /live_buses/{busNo} {
+        allow read, write: if true;
+    }
+  }
+}

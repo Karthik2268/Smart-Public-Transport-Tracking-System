@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Represents a user's profile in the NavioBus app.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The user's unique ID from Firebase Auth." },
+        "firstName": { "type": "string", "description": "The user's first name." },
+        "lastName": { "type": "string", "description": "The user's last name." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "mobile": { "type": "string", "description": "The user's mobile number." },
+        "dob": { "type": "string", "format": "date", "description": "The user's date of birth." }
+      },
+      "required": ["uid", "firstName", "lastName", "email", "mobile", "dob"]
+    },
+    "DriverProfile": {
+      "title": "Driver Profile",
+      "description": "Represents a driver's profile, including their trip history and current status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The driver's unique ID from Firebase Auth." },
+        "driverId": { "type": "string" },
+        "drivingLicenceNo": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "mobile": { "type": "string" },
+        "dob": { "type": "string", "format": "date", "description": "The driver's date of birth." },
+        "busType": { "type": "string", "enum": ["KSRTC", "BMTC"] },
+        "tripHistory": {
+          "type": "array",
+          "items": { "$ref": "#/entities/TripDetails" }
+        },
+        "activeTrip": {
+          "type": "object",
+          "properties": {
+            "details": { "$ref": "#/entities/TripDetails" },
+            "state": { "type": "string", "enum": ["active", "paused"] }
+          }
+        }
+      },
+      "required": ["uid", "driverId", "drivingLicenceNo", "email", "mobile", "busType", "dob"]
+    },
+    "TripDetails": {
+      "title": "Trip Details",
+      "description": "Details of a specific bus trip.",
+      "type": "object",
+      "properties": {
+        "origin": { "type": "string" },
+        "destination": { "type": "string" },
+        "busNo": { "type": "string" },
+        "routeNo": { "type": "string" },
+        "busType": { "type": "string", "enum": ["KSRTC", "BMTC"] }
+      },
+      "required": ["origin", "destination", "busNo", "routeNo", "busType"]
+    },
+    "LiveBus": {
+        "title": "Live Bus",
+        "description": "Real-time location and details of an active bus.",
+        "type": "object",
+        "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" },
+            "number": { "type": "string" },
+            "routeName": { "type": "string" },
+            "origin": { "type": "string" },
+            "destination": { "type": "string" },
+            "busNo": { "type": "string" },
+            "routeNo": { "type": "string" },
+            "busType": { "type": "string", "enum": ["KSRTC", "BMTC"] }
+        },
+        "required": ["lat", "lng", "number", "routeName"]
+    },
+    "Bus": {
+      "title": "Bus",
+      "description": "Represents a bus with its details.",
+      "type": "object",
+      "properties": {
+        "number": { "type": "string" },
+        "routeId": { "type": "string" },
+        "routeName": { "type": "string" },
+        "status": { "type": "string", "enum": ["On Time", "Delayed", "Early"] },
+        "eta": { "type": "string" },
+        "nextStop": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "isElectric": { "type": "boolean" },
+        "duration": { "type": "string" },
+        "cost": { "type": "number" },
+        "searchableRouteName": { "type": "array", "items": { "type": "string" }, "description": "Array of origin_destination strings for querying." }
+      },
+      "required": ["number", "routeName", "lat", "lng"]
+    },
+    "Route": {
+      "title": "Route",
+      "description": "Represents a bus route.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "origin": { "type": "string", "description": "The starting point of the route." },
+        "destination": { "type": "string", "description": "The final destination of the route." },
+        "stops": { "type": "array", "items": { "type": "string" }, "description": "An array of all stop names on the route, in order." },
+        "searchableStops": { "type": "array", "items": { "type": "string" }, "description": "An array of all stop names in lowercase for querying." },
+        "timings": { "type": "array", "items": { "type": "string" }, "description": "An array of departure times from the origin." }
+      },
+      "required": ["name", "origin", "destination", "stops", "searchableStops"]
+    },
+    "BusStop": {
+      "title": "Bus Stop",
+      "description": "Represents a single bus stop with coordinates.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full display name of the stop." },
+        "lat": { "type": "number" },
+        "lon": { "type": "number" },
+        "value": { "type": "number" }
+      },
+      "required": ["name", "lat", "lon"]
+    }
+  },
+  "auth": {
+    "providers": ["password", "anonymous"]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": { "$ref": "#/entities/UserProfile" },
+          "description": "Stores public profile information for a user."
+        }
+      },
+      {
+        "path": "/drivers/{driverId}",
+        "definition": {
+          "entityName": "DriverProfile",
+          "schema": { "$ref": "#/entities/DriverProfile" },
+          "description": "Stores profile and trip data for a driver."
+        }
+      },
+      {
+          "path": "/live_buses/{busNo}",
+          "definition": {
+              "entityName": "LiveBus",
+              "schema": { "$ref": "#/entities/LiveBus" },
+              "description": "Stores the real-time location of active buses. The bus number is the document ID."
+          }
+      },
+      {
+        "path": "/buses/{busId}",
+        "definition": {
+          "entityName": "Bus",
+          "schema": { "$ref": "#/entities/Bus" },
+          "description": "Stores details for each bus."
+        }
+      },
+      {
+        "path": "/routes/{route承包商Id}",
+        "definition": {
+          "entityName": "Route",
+          "schema": { "$ref": "#/entities/Route" },
+          "description": "Stores details for each bus route."
+        }
+      },
+      {
+        "path": "/bus_stops/{stopId}",
+        "definition": {
+          "entityName": "BusStop",
+          "schema": { "$ref": "#/entities/BusStop" },
+          "description": "Stores a list of all available bus stops for suggestions and nearby mapping."
+        }
+      }
+    ]
+  }
+}
